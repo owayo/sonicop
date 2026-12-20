@@ -47,6 +47,10 @@ tree-sitter-ruby = { git = "https://github.com/owayo/tree-sitter-ruby.git", tag 
 ureq = { version = "3.5.0", default-features = false, features = ["native-tls"] }
 unsafe-libyaml = "0.2.11"
 
+[target.'cfg(all(target_os = "linux", target_env = "musl"))'.dependencies]
+# ホストの glibc 用 OpenSSL をリンクできないため、ureq の TLS バックエンドを musl 向けにビルドする。
+native-tls = { version = "0.2.18", features = ["vendored"] }
+
 [dev-dependencies]
 assert_cmd = "2.2.2"
 
