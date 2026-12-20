@@ -79,7 +79,7 @@ The measurement conditions and remaining gaps are described in [docs/cop-conform
 <!-- standard:install:start -->
 ### Cargo
 
-Requires Rust 1.98 or later.
+Requires Rust 1.99 or later.
 
 ```bash
 cargo install --git https://github.com/owayo/sonicop --locked
@@ -90,6 +90,21 @@ cargo install --git https://github.com/owayo/sonicop --locked
 ```bash
 gem install sonicop
 ```
+
+### From GitHub Releases
+
+Download the archive for your platform from [Releases](https://github.com/owayo/sonicop/releases/latest), extract it, and put `sonicop` on your `PATH`. Each release also includes `SHA256SUMS-<version>.txt` for checking the downloads.
+
+| Platform | Archive |
+|---|---|
+| Linux (x86_64, GNU) | `sonicop-<version>-x86_64-unknown-linux-gnu.tar.gz` |
+| Linux (x86_64, musl) | `sonicop-<version>-x86_64-unknown-linux-musl.tar.gz` |
+| Linux (ARM64, GNU) | `sonicop-<version>-aarch64-unknown-linux-gnu.tar.gz` |
+| Linux (ARM64, musl) | `sonicop-<version>-aarch64-unknown-linux-musl.tar.gz` |
+| macOS (Apple Silicon) | `sonicop-<version>-aarch64-apple-darwin.tar.gz` |
+| Windows (x86_64) | `sonicop-<version>-x86_64-pc-windows-msvc.zip` |
+
+On macOS, if you downloaded the archive with a browser, remove the quarantine attribute before running it: `xattr -d com.apple.quarantine sonicop`.
 
 ### From Source
 
@@ -106,7 +121,7 @@ make install
 
 ### Platform gems
 
-Platform gems on [RubyGems](https://rubygems.org/gems/sonicop) include native executables for Linux, macOS, and Windows. When a prebuilt platform gem is unavailable, the source gem builds the executable with Cargo during installation.
+Platform gems on [RubyGems](https://rubygems.org/gems/sonicop) include native executables for Linux (glibc), macOS (Apple Silicon), and Windows. For musl systems, use the standalone CLI archive from [GitHub Releases](https://github.com/owayo/sonicop/releases/latest). When a prebuilt platform gem is unavailable, the source gem builds the executable with Cargo during installation.
 
 ## Usage
 

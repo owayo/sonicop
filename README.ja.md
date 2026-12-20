@@ -79,7 +79,7 @@ sonicop --show-cops
 <!-- standard:install:start -->
 ### Cargo
 
-Rust 1.98 以上が必要です。
+Rust 1.99 以上が必要です。
 
 ```bash
 cargo install --git https://github.com/owayo/sonicop --locked
@@ -90,6 +90,21 @@ cargo install --git https://github.com/owayo/sonicop --locked
 ```bash
 gem install sonicop
 ```
+
+### GitHub Releases から
+
+[Releases](https://github.com/owayo/sonicop/releases/latest) から自分の環境のアーカイブを取得して展開し、`sonicop` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<版>.txt` も添付しています。
+
+| プラットフォーム | ファイル |
+|---|---|
+| Linux (x86_64, GNU) | `sonicop-<版>-x86_64-unknown-linux-gnu.tar.gz` |
+| Linux (x86_64, musl) | `sonicop-<版>-x86_64-unknown-linux-musl.tar.gz` |
+| Linux (ARM64, GNU) | `sonicop-<版>-aarch64-unknown-linux-gnu.tar.gz` |
+| Linux (ARM64, musl) | `sonicop-<版>-aarch64-unknown-linux-musl.tar.gz` |
+| macOS (Apple Silicon) | `sonicop-<版>-aarch64-apple-darwin.tar.gz` |
+| Windows (x86_64) | `sonicop-<版>-x86_64-pc-windows-msvc.zip` |
+
+macOS でブラウザから取得した場合は、実行の前に隔離属性を外します: `xattr -d com.apple.quarantine sonicop`。
 
 ### ソースから
 
@@ -106,7 +121,7 @@ make install
 
 ### プラットフォーム別の gem
 
-[RubyGems](https://rubygems.org/gems/sonicop) で配っている Linux、macOS、Windows 向けの platform gem には、ネイティブ実行ファイルが含まれます。対応する platform gem がない環境では、source gem がインストール時に Cargo でビルドします。
+[RubyGems](https://rubygems.org/gems/sonicop) で配っている Linux (glibc)、macOS (Apple Silicon)、Windows 向けの platform gem には、ネイティブ実行ファイルが含まれます。musl 環境では [GitHub Releases](https://github.com/owayo/sonicop/releases/latest) の CLI アーカイブを使えます。対応する platform gem がない環境では、source gem がインストール時に Cargo でビルドします。
 
 ## 使い方
 

@@ -83,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # RubyGems の platform gem (arm64-darwin / x86_64-darwin / x64-mingw-ucrt) を作る release.yml の build と同じランナーでテストするため版を固定する (上げるときは release.yml と下の build も同時に上げる)
+        # RubyGems の platform gem (arm64-darwin / x64-mingw-ucrt) を作る release.yml の build と同じランナーでテストするため版を固定する (上げるときは release.yml と下の build も同時に上げる)
         os: [macos-15, windows-2025]
     steps:
       # Windows のランナーは既定で LF を CRLF に変えて checkout する。release.yml の build と同じく LF のまま取る
@@ -133,16 +133,19 @@ jobs:
             target: x86_64-unknown-linux-gnu
             binary: target/x86_64-unknown-linux-gnu/release/sonicop
             platform: x86_64-linux
+          # musl も GNU 版と同じ Ubuntu の版で検証する
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            binary: target/x86_64-unknown-linux-musl/release/sonicop
+            platform: x86_64-linux-musl
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             binary: target/aarch64-unknown-linux-gnu/release/sonicop
             platform: aarch64-linux
-          # x86_64-darwin: Apple Silicon のランナーでクロスコンパイルする。Intel のランナーには mise の
-          # ビルド済みの Ruby が無く、Ruby をソースから作るだけで 10 分以上かかる
-          - os: macos-15
-            target: x86_64-apple-darwin
-            binary: target/x86_64-apple-darwin/release/sonicop
-            platform: x86_64-darwin
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            binary: target/aarch64-unknown-linux-musl/release/sonicop
+            platform: aarch64-linux-musl
           # arm64-darwin: native がテストしているのと同じランナーで作る
           - os: macos-15
             target: aarch64-apple-darwin
@@ -177,23 +180,21 @@ jobs:
       - name: Add the Rust target
         run: rustup target add ${{ matrix.target }}
 
+      - name: Install musl tools
+        if: endsWith(matrix.target, '-linux-musl')
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }}
 
-      # クロスコンパイルした Intel 向けのバイナリが x86_64 だけを含み、Rosetta の上で動くことを確かめる
-      # (tree-sitter の C のコードもターゲット向けにコンパイルされているか)。最低の macOS の版も記録に出す
-      - name: Check the Intel macOS binary
-        if: matrix.target == 'x86_64-apple-darwin'
+      - name: Smoke test the binary
         shell: bash
         env:
           BINARY: ${{ matrix.binary }}
-        run: |
-          set -euo pipefail
-          test "$(lipo -archs "$BINARY")" = x86_64
-          otool -l "$BINARY" | grep -A4 -E 'LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX'
-          arch -x86_64 "$BINARY" --version
+        run: '"$BINARY" --version'
 
       # package_gem は出来上がった gem の platform と libexec の中身を事後に確かめるので、
       # ソース gem に落ちた場合はここで失敗する
       - name: Build the platform gem
+        if: ${{ !endsWith(matrix.target, '-linux-musl') }}
         run: rake gem:platform BINARY=${{ matrix.binary }} GEM_PLATFORM=${{ matrix.platform }}

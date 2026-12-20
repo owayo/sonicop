@@ -2,6 +2,8 @@
 
 The [README table](../README.md#cop-conformance) was regenerated on 2026-10-22 from full-field CLI comparisons against RuboCop 1.89.0 on Ruby 4.0.8, with rubydex 0.4.1 as the project-index reference. It records **609 cop names, 609 exercised cops and 609 exact matches**. Registration, coverage and correctness are separate measurements. Real-project results are in [CONFORMANCE.md](../CONFORMANCE.md).
 
+See also [regular expression semantics](regexp-semantics.md) (Japanese).
+
 ## Inputs and comparison
 
 The upstream spec capture supplies 42,594 inputs in 1,549 configuration groups for the 609-name registry. Both CLIs completed 42,433 inputs in 1,543 groups. The reference rejects six groups (161 inputs) whose null `EnforcedStyle` values are accepted by the upstream spec helper; those groups are unmeasured. Another 174 project-index cases and two filename-dependent cases use the committed outputs recorded from the actual reference CLI. Each case is a separate run, and index cases can contain several source files.

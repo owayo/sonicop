@@ -13,12 +13,14 @@ permissions:
   contents: read
 
 env:
+  CARGO_TERM_COLOR: always
   MISE_ENV: conformance
 
 jobs:
   corpus:
     if: ${{ inputs.windows_reference_only != true }}
     name: Corpus (${{ matrix.name }})
+    # 過去の計測と比較できるよう Ubuntu の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -90,6 +92,7 @@ jobs:
   ruby-safety:
     if: ${{ inputs.windows_reference_only != true }}
     name: Ruby corpus candidate safety (${{ matrix.mode }})
+    # 過去の計測と比較できるよう Ubuntu の版を固定する
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -171,6 +174,7 @@ jobs:
 
   windows-reference:
     if: ${{ inputs.windows_reference_only == true }}
+    # Windows パスの再現条件を CI の native とそろえる
     runs-on: windows-2025
     timeout-minutes: 15
     env:

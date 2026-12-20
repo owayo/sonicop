@@ -142,7 +142,7 @@ Target3.2 は公式 MRI3.2.0（revision a528908271）でも独立に144実行と
 
 ## 再現
 
-```sh
+```bash
 python3 scripts/record_regexp_semantics.py
 cargo test --test regexp_semantics
 python3 scripts/record_regexp_bindings.py --ruby27 /path/to/ruby-2.7.8/miniruby

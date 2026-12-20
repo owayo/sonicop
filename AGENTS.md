@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Working notes for AI agents and new contributors. `CLAUDE.md` is a symlink to this file.
+Working notes for AI agents and new contributors.
 
 ## What this project is
 

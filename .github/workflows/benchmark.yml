@@ -7,8 +7,12 @@ on:
 permissions:
   contents: read
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
   benchmark:
+    # 過去の計測と比較できるよう Ubuntu の版を固定する
     runs-on: ubuntu-24.04
     # 大きな Ruby コーパスの基準実行と反復計測を途中で打ち切らない。
     timeout-minutes: 120

@@ -1,7 +1,7 @@
-# sonicop のリリース。配布物は RubyGems の gem (source gem と platform gem) で、GitHub の Release にも同じ gem を添付する。
+# sonicop のリリース。配布物は RubyGems の gem (source gem と platform gem) で、GitHub の Release には同じ gem と CLI のアーカイブ、チェックサムを添付する。
 #
 # prepare-release (版を決めてコミットとタグを push) → verify-version (タグの中身の版を確かめる)
-#   → build (platform gem) と source-gem → release (GitHub の Release と RubyGems への公開) → release-summary
+#   → build (CLI と platform gem) と source-gem → release (GitHub の Release と RubyGems への公開) → release-summary
 #
 # dry_run では prepare-release だけが動く (build 以降は走らない)。platform gem を作れることは ci.yml の build で確かめる。
 name: Release
@@ -116,7 +116,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Cargo.toml Cargo.lock lib/sonicop/version.rb
-          git commit -m "Release ${TAG}"
+          git commit -m "chore(release): ${TAG}"
           git tag -a "${TAG}" -m "Release ${TAG}"
           # ブランチとタグを 1 回で送る。--atomic で、ブランチが先に進んでいて片方だけが通ることを防ぐ
           git push --atomic origin "HEAD:refs/heads/${DEFAULT_BRANCH}" "refs/tags/${TAG}"
@@ -192,15 +192,16 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: source-gem
-          path: sonicop-*.gem
+          path: sonicop-${{ needs.prepare-release.outputs.version }}.gem
+          archive: false
+          if-no-files-found: error
 
-  # musl 版 (x86_64-linux-musl / aarch64-linux-musl) は意図的に出していない。
+  # musl 版の CLI は GitHub Release で配布し、RubyGems の platform gem にはしない。
   # gemspec の required_ruby_version が 2.6.0 なので RubyGems 3.0 系のクライアントが
   # 対象に入るが、そこでは Gem::Platform が musl サフィックスを落として
   # x86_64-linux と「同一」と判定する (RubyGems 3.0.3.1 で実測)。
   # musl gem を publish すると glibc 環境に musl バイナリが入り得るため、
-  # 現状は Alpine 等には source gem を使わせるほうが安全。
+  # Alpine 等では CLI アーカイブか source gem を使う。
   # musl gem を出すなら required_ruby_version を 3.1 以上へ上げること
   # (musl の区別は RubyGems 3.3.22 / Bundler 2.3.21 以降)。
   build:
@@ -218,16 +219,19 @@ jobs:
             target: x86_64-unknown-linux-gnu
             binary: target/x86_64-unknown-linux-gnu/release/sonicop
             platform: x86_64-linux
+          # musl も GNU 版と同じ Ubuntu の版で検証する
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            binary: target/x86_64-unknown-linux-musl/release/sonicop
+            platform: x86_64-linux-musl
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             binary: target/aarch64-unknown-linux-gnu/release/sonicop
             platform: aarch64-linux
-          # x86_64-darwin: Apple Silicon のランナーでクロスコンパイルする。Intel のランナーには mise の
-          # ビルド済みの Ruby が無く、Ruby をソースから作るだけで 10 分以上かかる
-          - os: macos-15
-            target: x86_64-apple-darwin
-            binary: target/x86_64-apple-darwin/release/sonicop
-            platform: x86_64-darwin
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            binary: target/aarch64-unknown-linux-musl/release/sonicop
+            platform: aarch64-linux-musl
           # arm64-darwin: ci.yml の native がテストしているのと同じランナーで作る
           - os: macos-15
             target: aarch64-apple-darwin
@@ -260,32 +264,56 @@ jobs:
       - name: Add the Rust target
         run: rustup target add ${{ matrix.target }}
 
+      - name: Install musl tools
+        if: endsWith(matrix.target, '-linux-musl')
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends musl-tools
+
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }}
 
-      # クロスコンパイルした Intel 向けのバイナリが x86_64 だけを含み、Rosetta の上で動くことを確かめる
-      - name: Check the Intel macOS binary
-        if: matrix.target == 'x86_64-apple-darwin'
+      - name: Smoke test the binary
         shell: bash
         env:
           BINARY: ${{ matrix.binary }}
-        run: |
-          set -euo pipefail
-          test "$(lipo -archs "$BINARY")" = x86_64
-          otool -l "$BINARY" | grep -A4 -E 'LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX'
-          arch -x86_64 "$BINARY" --version
+        run: '"$BINARY" --version'
 
       # package_gem は生成された gem の platform と libexec 同梱を事後検証するので、
       # ソース gem に落ちた場合はここで失敗する。
       - name: Build platform gem
+        if: ${{ !endsWith(matrix.target, '-linux-musl') }}
         run: rake gem:platform BINARY=${{ matrix.binary }} GEM_PLATFORM=${{ matrix.platform }}
 
       # ソース gem と同名になり得る glob を上げると merge-multiple で取り違えるため、
       # platform を含む名前だけに絞る。
       - uses: actions/upload-artifact@v7
+        if: ${{ !endsWith(matrix.target, '-linux-musl') }}
         with:
-          name: gem-${{ matrix.platform }}
-          path: sonicop-*-${{ matrix.platform }}.gem
+          path: sonicop-${{ needs.prepare-release.outputs.version }}-${{ matrix.platform }}.gem
+          archive: false
+          if-no-files-found: error
+
+      - name: Package the CLI
+        id: package
+        shell: bash
+        env:
+          BINARY: ${{ matrix.binary }}
+          TAR_GZ: sonicop-${{ needs.prepare-release.outputs.version }}-${{ matrix.target }}.tar.gz
+          ZIP: sonicop-${{ needs.prepare-release.outputs.version }}-${{ matrix.target }}.zip
+        run: |
+          set -euo pipefail
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            root="$PWD"
+            (cd "$(dirname "$BINARY")" && 7z a "$root/$ZIP" sonicop.exe)
+            echo "asset=$ZIP" >> "$GITHUB_OUTPUT"
+          else
+            tar -czf "$TAR_GZ" -C "$(dirname "$BINARY")" sonicop
+            echo "asset=$TAR_GZ" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.package.outputs.asset }}
+          archive: false
           if-no-files-found: error
 
   release:
@@ -307,7 +335,7 @@ jobs:
       # gem push に使うのは ruby だけ
       MISE_DISABLE_TOOLS: rust
     outputs:
-      gems: ${{ steps.collect.outputs.gems }}
+      assets: ${{ steps.collect.outputs.assets }}
     steps:
       # mise.toml を読むためだけに checkout する (push しないのでトークンを残さない)
       - uses: actions/checkout@v7
@@ -323,8 +351,10 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          path: gems
+          path: release
+          pattern: sonicop-${{ needs.prepare-release.outputs.version }}*
           merge-multiple: true
+          skip-decompress: true
 
       # RubyGems は同一バージョンの再 push を受け付けないため、取り違えは復旧できない。
       # push する前に、集めた成果物がこの版のものだけであることを確かめる。
@@ -334,21 +364,26 @@ jobs:
           VERSION: ${{ needs.prepare-release.outputs.version }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          packages=(gems/*.gem)
-          printf '%s\n' "${packages[@]}"
-          test "${#packages[@]}" -gt 1
-          test -f "gems/sonicop-${VERSION}.gem"
-          for package in "${packages[@]}"; do
-            case "$(basename "${package}")" in
-              "sonicop-${VERSION}.gem" | "sonicop-${VERSION}-"*.gem) ;;
-              *)
-                echo "unexpected artifact: ${package}"
-                exit 1
-                ;;
-            esac
+          cd release
+          shopt -s nullglob dotglob
+          base="sonicop-${VERSION}"
+          expected=("${base}.gem" "${base}-x86_64-pc-windows-msvc.zip" "${base}-aarch64-apple-darwin.tar.gz")
+          for cpu in x86_64 aarch64; do
+            expected+=("${base}-${cpu}-unknown-linux-gnu.tar.gz" "${base}-${cpu}-unknown-linux-musl.tar.gz")
           done
-          echo "gems=$(cd gems && printf '%s ' *.gem)" >> "$GITHUB_OUTPUT"
+          for platform in x86_64-linux aarch64-linux arm64-darwin x64-mingw-ucrt; do
+            expected+=("${base}-${platform}.gem")
+          done
+          files=(*)
+          test "${#files[@]}" -eq "${#expected[@]}"
+          for file in "${expected[@]}"; do
+            if [[ ! -f "$file" || -L "$file" || ! -s "$file" ]]; then
+              echo "::error::Missing or invalid artifact: $file"
+              exit 1
+            fi
+          done
+          sha256sum -- "${expected[@]}" > "SHA256SUMS-${VERSION}.txt"
+          echo "assets=$(printf '%s ' *)" >> "$GITHUB_OUTPUT"
 
       # タイトルはタグ名だけ (--title を渡さない)。gh が対象リポジトリを git の設定から推測しないよう明示的に渡す
       - name: Publish GitHub release
@@ -356,7 +391,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare-release.outputs.tag }}
-        run: gh release create "${TAG}" gems/*.gem --generate-notes
+        run: gh release create "${TAG}" release/* --generate-notes
 
       # 長期の API キーを置かず、この repository / workflow / environment から出た OIDC
       # トークンと引き換えに短命の資格情報を受け取る。gemspec が rubygems_mfa_required を
@@ -367,7 +402,7 @@ jobs:
       - name: Publish RubyGems packages
         run: |
           set -euo pipefail
-          for package in gems/*.gem; do
+          for package in release/*.gem; do
             gem push "${package}"
           done
 
@@ -388,7 +423,7 @@ jobs:
           SOURCE_GEM_RESULT: ${{ needs.source-gem.result }}
           BUILD_RESULT: ${{ needs.build.result }}
           RELEASE_RESULT: ${{ needs.release.result }}
-          GEMS: ${{ needs.release.outputs.gems }}
+          ASSETS: ${{ needs.release.outputs.assets }}
         run: |
           set -euo pipefail
           {
@@ -407,13 +442,13 @@ jobs:
             echo "| source-gem | ${SOURCE_GEM_RESULT} |"
             echo "| build | ${BUILD_RESULT} |"
             echo "| release (GitHub Release and RubyGems) | ${RELEASE_RESULT} |"
-            if [ "${RELEASE_RESULT}" = "success" ] && [ -n "${GEMS:-}" ]; then
+            if [ "${RELEASE_RESULT}" = "success" ] && [ -n "${ASSETS:-}" ]; then
               echo
-              echo "Attached to ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG} and pushed to https://rubygems.org/gems/sonicop:"
+              echo "Attached to ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG} (gems also pushed to https://rubygems.org/gems/sonicop):"
               echo
-              read -r -a gems <<< "${GEMS}"
-              for gem in "${gems[@]}"; do
-                echo "- \`${gem}\`"
+              read -r -a assets <<< "${ASSETS}"
+              for asset in "${assets[@]}"; do
+                echo "- \`${asset}\`"
               done
             fi
           } >> "$GITHUB_STEP_SUMMARY"
