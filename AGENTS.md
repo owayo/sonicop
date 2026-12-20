@@ -36,6 +36,8 @@ Never write an expectation from Sonicop's current output — that bakes today's 
 
 ## Commands
 
+Record design decisions in `docs/adr/`. Add the next numbered file and update `docs/adr/README.md` with its title, status and link.
+
 The Makefile is the single entry point; `Rakefile` holds only gem packaging and version syncing. Tool versions (Rust and Ruby) are pinned in `mise.toml`, and every target runs its tools through `mise exec`; `make help` lists every target.
 
 ```bash
@@ -54,7 +56,7 @@ make install          # build --release and install to /usr/local/bin
 **Comment language.** Write comments in Japanese in code and tests changed for this project. When
 an existing comment in the edited section is relevant to the change, translate it where useful.
 Do not translate unrelated files just to make a language-only diff. The `Makefile` stays in English
-so that `make help` matches the README's Development table.
+so that `make help` matches the command table in `docs/development.md`.
 
 **Comments say why, not what.** The existing comments name the upstream RuboCop method being
 mirrored, or record the measurement behind a decision. That is the house style — a comment

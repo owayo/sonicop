@@ -74,6 +74,10 @@ Six other configuration groups (161 inputs) are unmeasured: RuboCop's CLI reject
 
 The measurement conditions and remaining gaps are described in [docs/cop-conformance.md](docs/cop-conformance.md).
 
+## Requirements
+
+Sonicop runs on Linux (x86_64 or ARM64, GNU or musl), macOS (Apple Silicon), and Windows (x86_64). The standalone CLI runs without Ruby. Building from source requires Rust 1.99 or later.
+
 ## Installation
 
 <!-- standard:install:start -->
@@ -236,37 +240,7 @@ One-minute load averages at the first and last timed run, and the highest record
 
 The [recorded results](docs/benchmarks/2026-10-22.json) include cop counts, diagnostic differences, exit codes, CPU time, cache-file counts and runtime versions. Reproduce with `make benchmark`; see [development notes](docs/development.md#corpus-gates-and-benchmarks).
 
-
-## Development
-
-<!-- standard:dev:start -->
-Requires [mise](https://mise.jdx.dev/). Tool versions are pinned in `mise.toml`.
-
-```bash
-make setup   # Install the toolchain (mise) and dependencies
-make ci      # Run the same checks as CI (no changes)
-```
-
-| Command | Description |
-|---|---|
-| `make setup` | Install the toolchain (mise) and dependencies |
-| `make build` | Build a debug binary |
-| `make release` | Build a release binary |
-| `make run` | Run the debug binary (arguments via ARGS="...") |
-| `make test` | Run the tests |
-| `make lint` | Run clippy with warnings as errors |
-| `make fmt` | Format the code (rewrites files) |
-| `make fmt-check` | Check the formatting (no changes) |
-| `make check` | Run fmt-check and lint (no changes) |
-| `make ci` | Run the same checks as CI (no changes) |
-| `make install` | Install the release binary to INSTALL_PATH (default /usr/local/bin) |
-| `make uninstall` | Remove the binary from INSTALL_PATH |
-| `make clean` | Remove build artifacts |
-
-Run `make` to list every target. Releases are published from GitHub Actions (**Actions → Release → Run workflow**).
-<!-- standard:dev:end -->
-
-The Rakefile holds only the gem packaging and version tasks, which `make gem`, `make gem-platform` and `make version-sync` call, and `Cargo.toml` is the single source of truth for the version. Adding a cop, the files generated from upstream, and the other targets: [docs/development.md](docs/development.md).
+See the [development guide](docs/development.md) for adding cops and building gems.
 
 ## License
 

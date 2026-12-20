@@ -74,6 +74,10 @@ sonicop --show-cops
 
 測定条件と残る不足は [docs/cop-conformance.ja.md](docs/cop-conformance.ja.md) に記録しています。
 
+## 動作環境
+
+Linux（x86_64・ARM64、GNU または musl）、macOS（Apple Silicon）、Windows（x86_64）で使えます。CLI 単体での実行に Ruby は不要です。ソースからのビルドには Rust 1.99 以上が必要です。
+
 ## インストール
 
 <!-- standard:install:start -->
@@ -93,16 +97,16 @@ gem install sonicop
 
 ### GitHub Releases から
 
-[Releases](https://github.com/owayo/sonicop/releases/latest) から自分の環境のアーカイブを取得して展開し、`sonicop` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<版>.txt` も添付しています。
+[Releases](https://github.com/owayo/sonicop/releases/latest) から自分の環境のアーカイブを取得して展開し、`sonicop` を `PATH` の通った場所に置きます。各リリースには、取得したファイルを確かめるための `SHA256SUMS-<バージョン>.txt` も添付しています。
 
 | プラットフォーム | ファイル |
 |---|---|
-| Linux (x86_64, GNU) | `sonicop-<版>-x86_64-unknown-linux-gnu.tar.gz` |
-| Linux (x86_64, musl) | `sonicop-<版>-x86_64-unknown-linux-musl.tar.gz` |
-| Linux (ARM64, GNU) | `sonicop-<版>-aarch64-unknown-linux-gnu.tar.gz` |
-| Linux (ARM64, musl) | `sonicop-<版>-aarch64-unknown-linux-musl.tar.gz` |
-| macOS (Apple Silicon) | `sonicop-<版>-aarch64-apple-darwin.tar.gz` |
-| Windows (x86_64) | `sonicop-<版>-x86_64-pc-windows-msvc.zip` |
+| Linux (x86_64, GNU) | `sonicop-<バージョン>-x86_64-unknown-linux-gnu.tar.gz` |
+| Linux (x86_64, musl) | `sonicop-<バージョン>-x86_64-unknown-linux-musl.tar.gz` |
+| Linux (ARM64, GNU) | `sonicop-<バージョン>-aarch64-unknown-linux-gnu.tar.gz` |
+| Linux (ARM64, musl) | `sonicop-<バージョン>-aarch64-unknown-linux-musl.tar.gz` |
+| macOS (Apple Silicon) | `sonicop-<バージョン>-aarch64-apple-darwin.tar.gz` |
+| Windows (x86_64) | `sonicop-<バージョン>-x86_64-pc-windows-msvc.zip` |
 
 macOS でブラウザから取得した場合は、実行の前に隔離属性を外します: `xattr -d com.apple.quarantine sonicop`。
 
@@ -236,37 +240,7 @@ Ruby コーパス全体の冪等性ゲートは未達です。本家と同様に
 
 [測定結果](docs/benchmarks/2026-10-22.json)には、cop ごとの検出数、診断の差、終了コード、CPU 時間、キャッシュのファイル数、実行環境の版を保存しています。再実行は `make benchmark`、詳しい条件は[開発メモ](docs/development.ja.md#コーパスの検証と速度測定)を参照してください。
 
-
-## 開発
-
-<!-- standard:dev:start -->
-[mise](https://mise.jdx.dev/) が必要です。ツールの版は `mise.toml` で固定しています。
-
-```bash
-make setup   # ツールチェーン (mise) と依存を取得する
-make ci      # CI と同じ検査 (書き換えない)
-```
-
-| コマンド | 説明 |
-|---|---|
-| `make setup` | ツールチェーン (mise) と依存を取得する |
-| `make build` | デバッグ版をビルドする |
-| `make release` | リリース版をビルドする |
-| `make run` | デバッグ版を実行する (引数は ARGS="...") |
-| `make test` | テストを実行する |
-| `make lint` | clippy を警告ゼロで通す |
-| `make fmt` | コードを整形する (書き換える) |
-| `make fmt-check` | 整形済みかを確かめる (書き換えない) |
-| `make check` | 整形と静的検査 (書き換えない) |
-| `make ci` | CI と同じ検査 (書き換えない) |
-| `make install` | リリース版を INSTALL_PATH (既定 /usr/local/bin) に入れる |
-| `make uninstall` | INSTALL_PATH から取り除く |
-| `make clean` | ビルド成果物を消す |
-
-`make` でターゲットの一覧を表示します。リリースは GitHub Actions で行います (**Actions → Release → Run workflow**)。
-<!-- standard:dev:end -->
-
-Rakefile には gem の組み立てと版の処理だけがあり、`make gem`・`make gem-platform`・`make version-sync` がそれを呼びます。版の正本は `Cargo.toml` です。Cop の追加、上流から取り込むファイル、ほかのターゲットは [docs/development.ja.md](docs/development.ja.md) にまとめています。
+Cop の追加や gem のビルドについては[開発手順](docs/development.ja.md)を参照してください。
 
 ## ライセンス
 
